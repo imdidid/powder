@@ -1,1 +1,1448 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Powder Hyper-Real Prototype</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Space Mono", "Pretendard", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --bg: #07080c;
+        --panel: #10131c;
+        --text: #d7e3ff;
+        --accent: #50b6ff;
+      }
 
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #131b2c, var(--bg) 65%);
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        padding: 1.5rem;
+      }
+
+      .app {
+        width: min(1600px, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      header {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 1rem 1.5rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 0 50px rgba(20, 40, 80, 0.4);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        letter-spacing: 0.08em;
+      }
+
+      .panels {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
+        gap: 1.25rem;
+        flex: 1;
+      }
+
+      .canvas-wrapper,
+      .sidebar {
+        background: var(--panel);
+        border-radius: 18px;
+        padding: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.35), 0 0 40px rgba(4, 8, 16, 0.8);
+      }
+
+      .canvas-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        image-rendering: pixelated;
+        background: #000510;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .material-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+
+      .material-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.65rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+      }
+
+      .material-chip:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+      }
+
+      .material-chip.active {
+        color: #0a0c12;
+        border-color: transparent;
+        box-shadow: 0 0 25px rgba(80, 182, 255, 0.4);
+      }
+
+      .material-chip .swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.35);
+      }
+
+      .controls,
+      .stats {
+        background: rgba(5, 8, 18, 0.7);
+        border-radius: 12px;
+        padding: 0.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .controls label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .controls input[type="range"] {
+        width: 100%;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
+      }
+
+      .stats-grid span {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.85);
+      }
+
+      button {
+        appearance: none;
+        border: none;
+        color: var(--text);
+        background: linear-gradient(135deg, #1c2539, #11182c);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      button:hover {
+        border-color: var(--accent);
+      }
+
+      .help-toggle {
+        min-width: 120px;
+        font-size: 0.85rem;
+      }
+
+      .help-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(3, 4, 8, 0.85);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 40;
+      }
+
+      .help-panel {
+        background: #0f1421;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        max-width: 640px;
+        width: 90%;
+        padding: 1.5rem;
+        box-shadow: 0 30px 120px rgba(0, 0, 0, 0.7);
+      }
+
+      .help-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .help-header h2 {
+        margin: 0;
+        font-size: 1.3rem;
+        letter-spacing: 0.08em;
+      }
+
+      .help-body {
+        display: grid;
+        grid-template-columns: minmax(0, 180px) 1fr;
+        gap: 1rem;
+      }
+
+      .help-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .help-topic {
+        width: 100%;
+        text-align: left;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 8px;
+        padding: 0.55rem 0.75rem;
+        border: 1px solid transparent;
+        font-size: 0.85rem;
+      }
+
+      .help-topic.active {
+        border-color: var(--accent);
+        box-shadow: 0 0 18px rgba(80, 182, 255, 0.35);
+      }
+
+      .help-description {
+        background: rgba(3, 5, 12, 0.55);
+        border-radius: 12px;
+        padding: 0.9rem;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        min-height: 180px;
+        display: flex;
+        align-items: center;
+      }
+
+      @media (max-width: 640px) {
+        .help-body {
+          grid-template-columns: 1fr;
+        }
+        .help-buttons {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+        .help-topic {
+          flex: 1 1 calc(50% - 0.5rem);
+        }
+      }
+
+      @media (max-width: 1024px) {
+        .panels {
+          grid-template-columns: 1fr;
+        }
+
+        canvas {
+          width: 100%;
+          height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>POWDER.EXE — 물질 시뮬레이션 프로토타입</h1>
+        <button class="help-toggle" id="helpToggle">도움말</button>
+      </header>
+      <section class="panels">
+        <div class="canvas-wrapper">
+          <div style="display: flex; justify-content: flex-end; align-items: center; font-size: 0.85rem">
+            <span id="metrics">fps: -, 평균T: - K</span>
+          </div>
+          <canvas id="sim"></canvas>
+        </div>
+        <aside class="sidebar">
+          <div class="controls">
+            <label>브러시 반경 <span id="brushLabel">3</span> px</label>
+            <input id="brush" type="range" min="1" max="16" value="3" />
+            <label style="margin-top: 0.6rem">투사 온도(K) <span id="tempLabel">1200</span></label>
+            <input id="injectionTemp" type="range" min="250" max="4000" value="1200" />
+          </div>
+          <div class="stats">
+            <div class="stats-grid">
+              <span id="selectedMaterial">재료: -</span>
+              <span id="cursorInfo">x: -, y: -</span>
+              <span id="cellTemp">T: -</span>
+              <span id="cellMaterial">구성: -</span>
+            </div>
+          </div>
+          <div class="material-list" id="materialList"></div>
+          <button id="resetBtn">시뮬레이션 초기화</button>
+          <div class="help-inline" style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.6)">
+            HELP 버튼으로 컨트롤·물질·에너지 모델 설명을 확인할 수 있습니다.
+          </div>
+        </aside>
+      </section>
+      <div class="help-overlay" id="helpOverlay" hidden>
+        <div class="help-panel">
+          <div class="help-header">
+            <h2>POWDER.EXE 도움말</h2>
+            <button id="helpClose">닫기</button>
+          </div>
+          <div class="help-body">
+            <div class="help-buttons">
+              <button class="help-topic active" data-topic="brush">브러시</button>
+              <button class="help-topic" data-topic="temperature">투사 온도</button>
+              <button class="help-topic" data-topic="materials">물질 팔레트</button>
+              <button class="help-topic" data-topic="energy">열·광 모델</button>
+              <button class="help-topic" data-topic="reactions">반응·상변화</button>
+            </div>
+            <div class="help-description" id="helpDescription">
+              브러시는 지정 반경 안의 셀에 선택한 물질과 온도를 주입합니다. 세밀한 실험은 작은 반경, 광역 변화는 큰 반경으로 조절하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        "use strict";
+
+        const CONFIG = {
+          gridWidth: 240,
+          gridHeight: 160,
+          pixelScale: 3,
+          timeStep: 1 / 90,
+          cellSizeMeters: 0.0005,
+          layerThickness: 0.001,
+          ambientTemperature: 293,
+          gravity: 9.80665,
+          drag: 0.04,
+          jitter: 0.35,
+          maxTemperature: 6000,
+        };
+
+        const SIGMA = 5.670374419e-8;
+        const CELL_AREA = CONFIG.cellSizeMeters ** 2;
+        const CELL_VOLUME = CELL_AREA * CONFIG.layerThickness;
+
+        const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+        const rand = (min = 0, max = 1) => Math.random() * (max - min) + min;
+
+        const hexToRgb = (hex) => {
+          const parsed = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+          if (!parsed) return [255, 255, 255];
+          return [parseInt(parsed[1], 16), parseInt(parsed[2], 16), parseInt(parsed[3], 16)];
+        };
+
+        class Material {
+          constructor(def, index) {
+            Object.assign(this, def);
+            this.index = index;
+            this.paintable = def.paintable !== false;
+            this.isVoid = !!def.isVoid;
+            this.baseRgb = hexToRgb(def.color || "#ffffff");
+            this.massPerCell = this.isVoid ? 0 : (def.density ?? 0) * CELL_VOLUME;
+          }
+
+          colorAt(temp, photonEnergy = 0) {
+            const thermal = clamp((temp - 450) / 2200, 0, 1);
+            const photonic = clamp(photonEnergy / 120, 0, 1);
+            const glow = thermal + photonic - thermal * photonic;
+            const [r0, g0, b0] = this.baseRgb;
+            const r = clamp(r0 * (1 - thermal) + 255 * thermal + glow * 60, 0, 255);
+            const g = clamp(g0 * (1 - thermal) + 200 * thermal + glow * 40, 0, 255);
+            const b = clamp(b0 * (1 - thermal) + 120 * thermal + glow * 90, 0, 255);
+            return [r, g, b];
+          }
+        }
+
+        const MATERIAL_DEFS = [
+          {
+            key: "vacuum",
+            name: "Vacuum",
+            color: "#010104",
+            state: "gas",
+            behavior: "gas",
+            density: 0.0001,
+            heatCapacity: 1000,
+            thermalConductivity: 0.02,
+            emissivity: 0.02,
+            absorption: 0.005,
+            paintable: true,
+            isVoid: true,
+          },
+          {
+            key: "silica",
+            name: "Silica Sand",
+            color: "#f7e0a3",
+            state: "solid",
+            behavior: "powder",
+            density: 2600,
+            heatCapacity: 830,
+            thermalConductivity: 1.4,
+            emissivity: 0.85,
+            absorption: 0.65,
+            meltingPoint: 1986,
+            boilingPoint: 2953,
+            latentHeatFusion: 1.8e6,
+            latentHeatVaporization: 6e6,
+            meltTo: "molten_silica",
+            vaporizeTo: "plasma",
+          },
+          {
+            key: "molten_silica",
+            name: "Molten Silicate",
+            color: "#ffb347",
+            state: "liquid",
+            behavior: "liquid",
+            density: 2500,
+            heatCapacity: 1000,
+            thermalConductivity: 1.6,
+            emissivity: 0.92,
+            absorption: 0.55,
+            solidifyPoint: 1850,
+            boilingPoint: 3000,
+            latentHeatFusion: 1.8e6,
+            latentHeatVaporization: 6e6,
+            solidifyTo: "silica",
+            vaporizeTo: "plasma",
+            luminousThreshold: 1600,
+            luminousEfficiency: 8000,
+          },
+          {
+            key: "basalt",
+            name: "Basalt Rock",
+            color: "#333747",
+            state: "solid",
+            behavior: "solid",
+            density: 3060,
+            heatCapacity: 790,
+            thermalConductivity: 2.1,
+            emissivity: 0.9,
+            absorption: 0.55,
+            meltingPoint: 1500,
+            latentHeatFusion: 1.2e6,
+            meltTo: "magma",
+          },
+          {
+            key: "magma",
+            name: "Basaltic Magma",
+            color: "#ff6f3c",
+            state: "liquid",
+            behavior: "liquid",
+            density: 2700,
+            heatCapacity: 1000,
+            thermalConductivity: 1.9,
+            emissivity: 0.95,
+            absorption: 0.6,
+            solidifyPoint: 1480,
+            latentHeatFusion: 1.2e6,
+            solidifyTo: "basalt",
+            vaporizeTo: "plasma",
+            luminousThreshold: 1450,
+            luminousEfficiency: 10000,
+          },
+          {
+            key: "water",
+            name: "Water",
+            color: "#4ea5ff",
+            state: "liquid",
+            behavior: "liquid",
+            density: 997,
+            heatCapacity: 4184,
+            thermalConductivity: 0.6,
+            emissivity: 0.96,
+            absorption: 0.3,
+            meltingPoint: 273,
+            boilingPoint: 373,
+            latentHeatFusion: 334000,
+            latentHeatVaporization: 2256000,
+            freezeTo: "ice",
+            vaporizeTo: "steam",
+          },
+          {
+            key: "ice",
+            name: "Ice",
+            color: "#b9e1ff",
+            state: "solid",
+            behavior: "powder",
+            density: 917,
+            heatCapacity: 2100,
+            thermalConductivity: 2.2,
+            emissivity: 0.97,
+            absorption: 0.2,
+            meltingPoint: 273,
+            latentHeatFusion: 334000,
+            meltTo: "water",
+          },
+          {
+            key: "steam",
+            name: "Steam",
+            color: "#d4f3ff",
+            state: "gas",
+            behavior: "gas",
+            density: 0.6,
+            heatCapacity: 2010,
+            thermalConductivity: 0.026,
+            emissivity: 0.7,
+            absorption: 0.05,
+            condensePoint: 365,
+            latentHeatVaporization: 2256000,
+            condenseTo: "water",
+          },
+          {
+            key: "salt",
+            name: "Halite",
+            color: "#f1f4ff",
+            state: "solid",
+            behavior: "powder",
+            density: 2160,
+            heatCapacity: 880,
+            thermalConductivity: 6.5,
+            emissivity: 0.92,
+            absorption: 0.2,
+            meltingPoint: 1074,
+            boilingPoint: 1738,
+            latentHeatFusion: 520000,
+            latentHeatVaporization: 4.3e6,
+            meltTo: "molten_salt",
+            vaporizeTo: "plasma",
+          },
+          {
+            key: "molten_salt",
+            name: "Molten Salt",
+            color: "#ffd296",
+            state: "liquid",
+            behavior: "liquid",
+            density: 2000,
+            heatCapacity: 1200,
+            thermalConductivity: 0.6,
+            emissivity: 0.93,
+            absorption: 0.45,
+            solidifyPoint: 800,
+            latentHeatFusion: 520000,
+            solidifyTo: "salt",
+            luminousThreshold: 1200,
+            luminousEfficiency: 6000,
+          },
+          {
+            key: "oil",
+            name: "Crude Oil",
+            color: "#20110b",
+            state: "liquid",
+            behavior: "liquid",
+            density: 870,
+            heatCapacity: 1900,
+            thermalConductivity: 0.13,
+            emissivity: 0.92,
+            absorption: 0.7,
+            meltingPoint: 250,
+            boilingPoint: 575,
+            latentHeatFusion: 150000,
+            latentHeatVaporization: 3.5e5,
+            freezeTo: "carbon",
+            vaporizeTo: "oil_vapor",
+          },
+          {
+            key: "oil_vapor",
+            name: "Oil Vapor",
+            color: "#ffc48b",
+            state: "gas",
+            behavior: "gas",
+            density: 0.9,
+            heatCapacity: 2100,
+            thermalConductivity: 0.03,
+            emissivity: 0.3,
+            absorption: 0.15,
+            condensePoint: 520,
+            latentHeatVaporization: 3.5e5,
+            condenseTo: "oil",
+          },
+          {
+            key: "wood",
+            name: "Wood Fiber",
+            color: "#8a5c2b",
+            state: "solid",
+            behavior: "powder",
+            density: 650,
+            heatCapacity: 1700,
+            thermalConductivity: 0.15,
+            emissivity: 0.95,
+            absorption: 0.5,
+            meltingPoint: 750,
+            latentHeatFusion: 400000,
+            meltTo: "carbon",
+          },
+          {
+            key: "iron",
+            name: "Iron",
+            color: "#8d91a5",
+            state: "solid",
+            behavior: "solid",
+            density: 7870,
+            heatCapacity: 449,
+            thermalConductivity: 80,
+            emissivity: 0.28,
+            absorption: 0.3,
+            meltingPoint: 1811,
+            boilingPoint: 3134,
+            latentHeatFusion: 272000,
+            latentHeatVaporization: 6090000,
+            meltTo: "molten_iron",
+            vaporizeTo: "plasma",
+          },
+          {
+            key: "molten_iron",
+            name: "Molten Iron",
+            color: "#ff784a",
+            state: "liquid",
+            behavior: "liquid",
+            density: 7000,
+            heatCapacity: 600,
+            thermalConductivity: 30,
+            emissivity: 0.4,
+            absorption: 0.5,
+            solidifyPoint: 1750,
+            latentHeatFusion: 272000,
+            solidifyTo: "iron",
+            luminousThreshold: 1500,
+            luminousEfficiency: 12000,
+          },
+          {
+            key: "carbon",
+            name: "Carbon",
+            color: "#1b1b1b",
+            state: "solid",
+            behavior: "powder",
+            density: 2100,
+            heatCapacity: 710,
+            thermalConductivity: 140,
+            emissivity: 0.9,
+            absorption: 0.4,
+          },
+          {
+            key: "oxygen",
+            name: "Oxygen",
+            color: "#9fd7ff",
+            state: "gas",
+            behavior: "gas",
+            density: 1.429,
+            heatCapacity: 918,
+            thermalConductivity: 0.026,
+            emissivity: 0.2,
+            absorption: 0.08,
+          },
+          {
+            key: "nitrogen",
+            name: "Nitrogen",
+            color: "#7fa7ff",
+            state: "gas",
+            behavior: "gas",
+            density: 1.2506,
+            heatCapacity: 1040,
+            thermalConductivity: 0.025,
+            emissivity: 0.18,
+            absorption: 0.04,
+          },
+          {
+            key: "hydrogen",
+            name: "Hydrogen",
+            color: "#fff4a8",
+            state: "gas",
+            behavior: "gas",
+            density: 0.0899,
+            heatCapacity: 14300,
+            thermalConductivity: 0.18,
+            emissivity: 0.05,
+            absorption: 0.02,
+          },
+          {
+            key: "carbon_dioxide",
+            name: "Carbon Dioxide",
+            color: "#c0d0cc",
+            state: "gas",
+            behavior: "gas",
+            density: 1.98,
+            heatCapacity: 839,
+            thermalConductivity: 0.016,
+            emissivity: 0.3,
+            absorption: 0.12,
+          },
+          {
+            key: "plasma",
+            name: "Plasma",
+            color: "#ffd966",
+            state: "plasma",
+            behavior: "plasma",
+            density: 0.2,
+            heatCapacity: 2000,
+            thermalConductivity: 5,
+            emissivity: 0.99,
+            absorption: 0.4,
+            luminousThreshold: 600,
+            luminousEfficiency: 20000,
+            paintable: false,
+          },
+        ];
+
+        const MATERIAL_BY_KEY = new Map();
+        const MATERIAL_BY_INDEX = [];
+
+        MATERIAL_DEFS.forEach((def, index) => {
+          const material = new Material(def, index);
+          MATERIAL_BY_KEY.set(material.key, material);
+          MATERIAL_BY_INDEX[index] = material;
+        });
+
+        const REACTIONS = [
+          {
+            name: "Hydrogen Combustion",
+            reactants: ["hydrogen", "oxygen"],
+            product: "steam",
+            activationTemp: 900,
+            energyRelease: 2.4e5,
+            luminousBoost: 35,
+            probability: 0.25,
+          },
+          {
+            name: "Carbon Combustion",
+            reactants: ["carbon", "oxygen"],
+            product: "carbon_dioxide",
+            activationTemp: 1200,
+            energyRelease: 3.9e5,
+            luminousBoost: 28,
+            probability: 0.18,
+          },
+          {
+            name: "Iron Oxidation",
+            reactants: ["molten_iron", "oxygen"],
+            product: "plasma",
+            activationTemp: 1800,
+            energyRelease: 4.5e5,
+            luminousBoost: 60,
+            probability: 0.12,
+          },
+          {
+            name: "Oil Vapor Ignition",
+            reactants: ["oil_vapor", "oxygen"],
+            product: "plasma",
+            activationTemp: 1100,
+            energyRelease: 5.5e5,
+            luminousBoost: 70,
+            probability: 0.22,
+          },
+          {
+            name: "Wood Combustion",
+            reactants: ["wood", "oxygen"],
+            product: "carbon_dioxide",
+            activationTemp: 800,
+            energyRelease: 2.8e5,
+            luminousBoost: 22,
+            probability: 0.2,
+          },
+          {
+            name: "Magma Flash Steam",
+            reactants: ["magma", "water"],
+            product: "steam",
+            activationTemp: 1500,
+            energyRelease: 1.6e5,
+            luminousBoost: 10,
+            probability: 0.15,
+          },
+        ];
+
+        class Simulation {
+          constructor(width, height) {
+            this.width = width;
+            this.height = height;
+            this.cellCount = width * height;
+            this.material = new Uint8Array(this.cellCount);
+            this.temperature = new Float32Array(this.cellCount);
+            this.mass = new Float32Array(this.cellCount);
+            this.vx = new Float32Array(this.cellCount);
+            this.vy = new Float32Array(this.cellCount);
+            this.light = new Float32Array(this.cellCount);
+            this.lightBuffer = new Float32Array(this.cellCount);
+            this.neighbors = new Array(this.cellCount);
+            this.precomputeNeighbors();
+            this.reset();
+          }
+
+          precomputeNeighbors() {
+            for (let y = 0; y < this.height; y++) {
+              for (let x = 0; x < this.width; x++) {
+                const idx = this.index(x, y);
+                const neighbours = [];
+                if (y > 0) neighbours.push(idx - this.width);
+                if (y < this.height - 1) neighbours.push(idx + this.width);
+                if (x > 0) neighbours.push(idx - 1);
+                if (x < this.width - 1) neighbours.push(idx + 1);
+                this.neighbors[idx] = neighbours;
+              }
+            }
+          }
+
+          index(x, y) {
+            return x + y * this.width;
+          }
+
+          inBounds(x, y) {
+            return x >= 0 && y >= 0 && x < this.width && y < this.height;
+          }
+
+          reset() {
+            this.material.fill(MATERIAL_BY_KEY.get("vacuum").index);
+            this.temperature.fill(CONFIG.ambientTemperature);
+            this.mass.fill(0);
+            this.vx.fill(0);
+            this.vy.fill(0);
+            this.light.fill(0);
+            this.lightBuffer.fill(0);
+            this.seedDefault();
+          }
+
+          seedDefault() {
+            const groundHeight = Math.floor(this.height * 0.28);
+            const basaltCap = Math.floor(groundHeight * 0.35);
+            const startBasalt = this.height - basaltCap;
+            for (let y = startBasalt; y < this.height; y++) {
+              for (let x = 0; x < this.width; x++) {
+                this.setMaterial(x, y, "basalt", CONFIG.ambientTemperature + rand(-5, 5));
+              }
+            }
+
+            for (let y = this.height - groundHeight; y < startBasalt; y++) {
+              for (let x = 0; x < this.width; x++) {
+                this.setMaterial(x, y, "silica", CONFIG.ambientTemperature + rand(-5, 12));
+              }
+            }
+
+            for (let y = startBasalt - 18; y < startBasalt - 5; y++) {
+              for (let x = 10; x < Math.floor(this.width * 0.35); x++) {
+                this.setMaterial(x, y, "water", CONFIG.ambientTemperature + rand(-2, 5));
+              }
+            }
+
+            for (let y = startBasalt - 25; y < startBasalt - 12; y++) {
+              for (let x = Math.floor(this.width * 0.5); x < Math.floor(this.width * 0.72); x++) {
+                this.setMaterial(x, y, "oil", CONFIG.ambientTemperature + rand(-5, 15));
+              }
+            }
+
+            for (let y = startBasalt - 12; y < startBasalt - 4; y++) {
+              for (let x = Math.floor(this.width * 0.72); x < Math.floor(this.width * 0.9); x++) {
+                this.setMaterial(x, y, "salt", CONFIG.ambientTemperature + rand(-3, 3));
+              }
+            }
+
+            for (let y = startBasalt - 10; y < startBasalt; y++) {
+              for (let x = Math.floor(this.width * 0.35); x < Math.floor(this.width * 0.48); x++) {
+                this.setMaterial(x, y, "magma", CONFIG.ambientTemperature + rand(800, 1200));
+              }
+            }
+
+            for (let y = 5; y < 35; y++) {
+              for (let x = Math.floor(this.width * 0.65); x < this.width - 5; x++) {
+                const key = y % 2 === 0 ? "oxygen" : "hydrogen";
+                this.setMaterial(x, y, key, CONFIG.ambientTemperature + rand(-10, 10));
+              }
+            }
+
+            for (let y = 8; y < 28; y++) {
+              for (let x = 10; x < 38; x++) {
+                this.setMaterial(x, y, "carbon", CONFIG.ambientTemperature + rand(-5, 40));
+              }
+            }
+
+            for (let y = 12; y < 26; y++) {
+              for (let x = Math.floor(this.width * 0.4); x < Math.floor(this.width * 0.6); x++) {
+                this.setMaterial(x, y, "wood", CONFIG.ambientTemperature + rand(-5, 15));
+              }
+            }
+
+            for (let y = 0; y < 10; y++) {
+              for (let x = 0; x < this.width; x++) {
+                const gas = y % 2 === 0 ? "nitrogen" : "oxygen";
+                this.setMaterial(x, y, gas, CONFIG.ambientTemperature + rand(-8, 8));
+              }
+            }
+          }
+
+          setMaterial(x, y, key, temp) {
+            if (!this.inBounds(x, y)) return;
+            const mat = MATERIAL_BY_KEY.get(key);
+            if (!mat) return;
+            const idx = this.index(x, y);
+            this.material[idx] = mat.index;
+            this.mass[idx] = mat.massPerCell;
+            this.temperature[idx] = temp ?? CONFIG.ambientTemperature;
+            if (mat.luminousThreshold) {
+              this.light[idx] = Math.max(this.light[idx], (this.temperature[idx] - mat.luminousThreshold) * 0.05);
+            } else if (mat.isVoid) {
+              this.light[idx] *= 0.2;
+            }
+          }
+
+          setMaterialIndex(idx, materialIdx, temp) {
+            const mat = MATERIAL_BY_INDEX[materialIdx];
+            this.material[idx] = materialIdx;
+            this.mass[idx] = mat.massPerCell;
+            if (temp !== undefined) this.temperature[idx] = temp;
+          }
+
+          paintCircle(x, y, radius, key, temp) {
+            const r2 = radius * radius;
+            for (let dy = -radius; dy <= radius; dy++) {
+              for (let dx = -radius; dx <= radius; dx++) {
+                if (dx * dx + dy * dy > r2) continue;
+                this.setMaterial(x + dx, y + dy, key, temp);
+              }
+            }
+          }
+
+          step(dt) {
+            this.applyGravity(dt);
+            this.resolveFlow();
+            this.conductHeat(dt);
+            this.handlePhaseTransitions();
+            this.driveChemistry(dt);
+            this.radiate(dt);
+            this.propagateLight(dt);
+            this.relaxVelocities();
+            this.capTemperatures();
+          }
+
+          applyGravity(dt) {
+            for (let i = 0; i < this.cellCount; i++) {
+              const mat = MATERIAL_BY_INDEX[this.material[i]];
+              if (!mat || mat.isVoid) continue;
+              this.vy[i] += CONFIG.gravity * dt * (mat.behavior === "gas" ? -0.4 : 1);
+              if (mat.behavior === "plasma") {
+                this.vx[i] += rand(-CONFIG.jitter, CONFIG.jitter);
+                this.vy[i] += rand(-CONFIG.jitter, CONFIG.jitter);
+              }
+            }
+          }
+
+          canDisplace(sourceIdx, targetIdx) {
+            const srcMat = MATERIAL_BY_INDEX[this.material[sourceIdx]];
+            const dstMat = MATERIAL_BY_INDEX[this.material[targetIdx]];
+            if (!dstMat || dstMat.isVoid) return true;
+            if (srcMat.behavior === "gas" && dstMat.behavior !== "gas") {
+              return this.mass[sourceIdx] + 1e-6 < this.mass[targetIdx];
+            }
+            if (dstMat.behavior === "solid" && srcMat.behavior !== "plasma") return false;
+            return this.mass[sourceIdx] > this.mass[targetIdx] * 0.85;
+          }
+
+          resolveFlow() {
+            for (let y = this.height - 2; y >= 0; y--) {
+              for (let x = 0; x < this.width; x++) {
+                const idx = this.index(x, y);
+                const mat = MATERIAL_BY_INDEX[this.material[idx]];
+                if (!mat || mat.isVoid) continue;
+                switch (mat.behavior) {
+                  case "powder":
+                    this.flowPowder(idx, x, y);
+                    break;
+                  case "liquid":
+                    this.flowLiquid(idx, x, y);
+                    break;
+                  case "gas":
+                    this.flowGas(idx, x, y);
+                    break;
+                  case "plasma":
+                    this.flowPlasma(idx, x, y);
+                    break;
+                  default:
+                    break;
+                }
+              }
+            }
+          }
+
+          flowPowder(idx, x, y) {
+            if (y >= this.height - 1) return;
+            const below = idx + this.width;
+            if (this.canDisplace(idx, below)) {
+              this.swapCells(idx, below);
+              return;
+            }
+            const dirFirst = Math.random() > 0.5 ? -1 : 1;
+            this.tryDiagonal(idx, x, y, dirFirst) || this.tryDiagonal(idx, x, y, -dirFirst);
+          }
+
+          flowLiquid(idx, x, y) {
+            if (y < this.height - 1) {
+              const below = idx + this.width;
+              if (this.canDisplace(idx, below)) {
+                this.swapCells(idx, below);
+                return;
+              }
+            }
+            const direction = Math.random() > 0.5 ? 1 : -1;
+            const lateralIdx = this.index(x + direction, y);
+            if (this.inBounds(x + direction, y) && this.canDisplace(idx, lateralIdx)) {
+              this.swapCells(idx, lateralIdx);
+              return;
+            }
+            const otherIdx = this.index(x - direction, y);
+            if (this.inBounds(x - direction, y) && this.canDisplace(idx, otherIdx)) {
+              this.swapCells(idx, otherIdx);
+            }
+          }
+
+          flowGas(idx, x, y) {
+            if (y <= 0) return;
+            const above = idx - this.width;
+            if (this.canDisplace(idx, above)) {
+              this.swapCells(idx, above);
+              return;
+            }
+            const dir = Math.random() > 0.5 ? 1 : -1;
+            const lateral = this.index(x + dir, y);
+            if (this.inBounds(x + dir, y) && this.canDisplace(idx, lateral)) {
+              this.swapCells(idx, lateral);
+            }
+          }
+
+          flowPlasma(idx, x, y) {
+            const offsets = [
+              this.index(x, y - 1),
+              this.index(x, y + 1),
+              this.index(x + 1, y),
+              this.index(x - 1, y),
+            ];
+            for (const target of offsets) {
+              if (target < 0 || target >= this.cellCount) continue;
+              if (this.canDisplace(idx, target) && Math.random() > 0.5) {
+                this.swapCells(idx, target);
+                break;
+              }
+            }
+          }
+
+          tryDiagonal(idx, x, y, dir) {
+            if (dir === -1 && x === 0) return false;
+            if (dir === 1 && x === this.width - 1) return false;
+            if (y >= this.height - 1) return false;
+            const target = idx + this.width + dir;
+            if (this.canDisplace(idx, target)) {
+              this.swapCells(idx, target);
+              return true;
+            }
+            return false;
+          }
+
+          swapCells(a, b) {
+            const arrays = [this.material, this.temperature, this.mass, this.vx, this.vy, this.light];
+            for (const arr of arrays) {
+              const temp = arr[a];
+              arr[a] = arr[b];
+              arr[b] = temp;
+            }
+          }
+
+          conductHeat(dt) {
+            for (let y = 0; y < this.height; y++) {
+              for (let x = 0; x < this.width; x++) {
+                const idx = this.index(x, y);
+                if (x < this.width - 1) this.exchangeHeat(idx, idx + 1, dt);
+                if (y < this.height - 1) this.exchangeHeat(idx, idx + this.width, dt);
+              }
+            }
+          }
+
+          exchangeHeat(a, b, dt) {
+            const matA = MATERIAL_BY_INDEX[this.material[a]];
+            const matB = MATERIAL_BY_INDEX[this.material[b]];
+            if (!matA || !matB) return;
+            const tempDelta = this.temperature[a] - this.temperature[b];
+            if (Math.abs(tempDelta) < 0.01) return;
+            const kA = matA.thermalConductivity || 0.05;
+            const kB = matB.thermalConductivity || 0.05;
+            const kEffective = 2 / (1 / kA + 1 / kB);
+            const flux = (kEffective * CELL_AREA * tempDelta) / CONFIG.cellSizeMeters;
+            const energy = flux * dt;
+            const heatCapacityA = Math.max(matA.heatCapacity * (this.mass[a] || 1e-9), 1e-9);
+            const heatCapacityB = Math.max(matB.heatCapacity * (this.mass[b] || 1e-9), 1e-9);
+            this.temperature[a] -= energy / heatCapacityA;
+            this.temperature[b] += energy / heatCapacityB;
+          }
+
+          handlePhaseTransitions() {
+            for (let i = 0; i < this.cellCount; i++) {
+              const mat = MATERIAL_BY_INDEX[this.material[i]];
+              if (!mat) continue;
+              const temp = this.temperature[i];
+              if (mat.meltTo && temp >= (mat.meltingPoint ?? Infinity)) {
+                this.applyLatent(i, mat, -1, mat.latentHeatFusion);
+                const target = MATERIAL_BY_KEY.get(mat.meltTo);
+                if (target) this.setMaterialIndex(i, target.index);
+              } else if (mat.freezeTo && temp <= (mat.meltingPoint ?? -Infinity)) {
+                this.applyLatent(i, mat, 1, mat.latentHeatFusion);
+                const target = MATERIAL_BY_KEY.get(mat.freezeTo);
+                if (target) this.setMaterialIndex(i, target.index);
+              } else if (mat.solidifyTo && temp <= (mat.solidifyPoint ?? -Infinity)) {
+                this.applyLatent(i, mat, 1, mat.latentHeatFusion);
+                const target = MATERIAL_BY_KEY.get(mat.solidifyTo);
+                if (target) this.setMaterialIndex(i, target.index);
+              } else if (mat.vaporizeTo && temp >= (mat.boilingPoint ?? Infinity)) {
+                this.applyLatent(i, mat, -1, mat.latentHeatVaporization);
+                const target = MATERIAL_BY_KEY.get(mat.vaporizeTo);
+                if (target) this.setMaterialIndex(i, target.index);
+              } else if (mat.condenseTo && temp <= (mat.condensePoint ?? -Infinity)) {
+                this.applyLatent(i, mat, 1, mat.latentHeatVaporization);
+                const target = MATERIAL_BY_KEY.get(mat.condenseTo);
+                if (target) this.setMaterialIndex(i, target.index);
+              }
+            }
+          }
+
+          applyLatent(idx, mat, direction, latent) {
+            if (!latent) return;
+            const deltaT = (latent / Math.max(mat.heatCapacity, 1e-9)) * direction;
+            this.temperature[idx] += deltaT;
+          }
+
+          driveChemistry(dt) {
+            for (const reaction of REACTIONS) {
+              const primary = MATERIAL_BY_KEY.get(reaction.reactants[0]);
+              if (!primary) continue;
+              for (let i = 0; i < this.cellCount; i++) {
+                if (this.material[i] !== primary.index) continue;
+                if (this.temperature[i] < reaction.activationTemp) continue;
+                if (Math.random() > reaction.probability * dt * 60) continue;
+                for (const nIdx of this.neighbors[i]) {
+                  const neighborMat = MATERIAL_BY_INDEX[this.material[nIdx]];
+                  if (!neighborMat || neighborMat.key !== reaction.reactants[1]) continue;
+                  this.applyReaction(i, nIdx, reaction);
+                  break;
+                }
+              }
+            }
+          }
+
+          applyReaction(a, b, reaction) {
+            const product = MATERIAL_BY_KEY.get(reaction.product);
+            if (!product) return;
+            const totalMass = (this.mass[a] || product.massPerCell) + (this.mass[b] || product.massPerCell);
+            const combinedHeatCapacity = Math.max(product.heatCapacity * totalMass, 1e-6);
+            const deltaT = reaction.energyRelease / combinedHeatCapacity;
+            this.setMaterialIndex(a, product.index, this.temperature[a] + deltaT);
+            this.setMaterialIndex(b, product.index, this.temperature[b] + deltaT);
+            this.light[a] += reaction.luminousBoost || 0;
+            this.light[b] += reaction.luminousBoost || 0;
+          }
+
+          radiate(dt) {
+            const ambientFourth = CONFIG.ambientTemperature ** 4;
+            for (let i = 0; i < this.cellCount; i++) {
+              const mat = MATERIAL_BY_INDEX[this.material[i]];
+              if (!mat || mat.isVoid) continue;
+              const temp = clamp(this.temperature[i], 1, CONFIG.maxTemperature);
+              const emissivity = mat.emissivity ?? 0.5;
+              const net = emissivity * SIGMA * CELL_AREA * (temp ** 4 - ambientFourth);
+              const heatCapacity = Math.max(mat.heatCapacity * (this.mass[i] || 1e-9), 1e-9);
+              this.temperature[i] -= (net * dt) / heatCapacity;
+            }
+          }
+
+          propagateLight(dt) {
+            this.lightBuffer.fill(0);
+            for (let i = 0; i < this.cellCount; i++) {
+              const mat = MATERIAL_BY_INDEX[this.material[i]];
+              if (!mat) continue;
+              const temp = this.temperature[i];
+              const emission =
+                mat.luminousThreshold && temp > mat.luminousThreshold
+                  ? (temp - mat.luminousThreshold) * (mat.luminousEfficiency ?? 5000) * dt
+                  : 0;
+              let energy = this.light[i] + emission;
+              const absorption = mat.absorption ?? 0.1;
+              energy *= Math.max(0, 1 - absorption * dt);
+              const neighbours = this.neighbors[i];
+              const shareFraction = 0.45;
+              const distributed = energy * shareFraction;
+              const retained = energy - distributed;
+              this.lightBuffer[i] += retained;
+              if (neighbours.length) {
+                const portion = distributed / neighbours.length;
+                for (const nIdx of neighbours) {
+                  this.lightBuffer[nIdx] += portion;
+                }
+              }
+            }
+            const swap = this.light;
+            this.light = this.lightBuffer;
+            this.lightBuffer = swap;
+          }
+
+          relaxVelocities() {
+            for (let i = 0; i < this.cellCount; i++) {
+              this.vx[i] *= 0.7 * (1 - CONFIG.drag);
+              this.vy[i] *= 0.7 * (1 - CONFIG.drag);
+            }
+          }
+
+          capTemperatures() {
+            for (let i = 0; i < this.cellCount; i++) {
+              this.temperature[i] = clamp(this.temperature[i], 1, CONFIG.maxTemperature);
+            }
+          }
+
+          getCellInfo(x, y) {
+            if (!this.inBounds(x, y)) return null;
+            const idx = this.index(x, y);
+            const mat = MATERIAL_BY_INDEX[this.material[idx]];
+            return {
+              material: mat,
+              temperature: this.temperature[idx],
+              light: this.light[idx],
+            };
+          }
+
+          render(ctx, buffer) {
+            const data = buffer.data;
+            let sumTemp = 0;
+            let count = 0;
+            for (let i = 0; i < this.cellCount; i++) {
+              const mat = MATERIAL_BY_INDEX[this.material[i]];
+              const temp = this.temperature[i];
+              const light = this.light[i];
+              const [r, g, b] = mat.colorAt(temp, light);
+              const offset = i * 4;
+              data[offset] = r;
+              data[offset + 1] = g;
+              data[offset + 2] = b;
+              data[offset + 3] = 255;
+              if (!mat.isVoid) {
+                sumTemp += temp;
+                count++;
+              }
+            }
+            ctx.putImageData(buffer, 0, 0);
+            return {
+              averageTemp: count ? sumTemp / count : CONFIG.ambientTemperature,
+            };
+          }
+        }
+
+        const canvas = document.getElementById("sim");
+        const ctx = canvas.getContext("2d", { alpha: false });
+        ctx.imageSmoothingEnabled = false;
+        canvas.width = CONFIG.gridWidth;
+        canvas.height = CONFIG.gridHeight;
+        canvas.style.width = `${CONFIG.gridWidth * CONFIG.pixelScale}px`;
+        canvas.style.height = `${CONFIG.gridHeight * CONFIG.pixelScale}px`;
+
+        const materialListEl = document.getElementById("materialList");
+        const selectedMaterialEl = document.getElementById("selectedMaterial");
+        const cursorInfoEl = document.getElementById("cursorInfo");
+        const cellTempEl = document.getElementById("cellTemp");
+        const cellMaterialEl = document.getElementById("cellMaterial");
+        const metricsEl = document.getElementById("metrics");
+        const brushInput = document.getElementById("brush");
+        const brushLabel = document.getElementById("brushLabel");
+        const tempInput = document.getElementById("injectionTemp");
+        const tempLabel = document.getElementById("tempLabel");
+        const resetBtn = document.getElementById("resetBtn");
+        const helpToggle = document.getElementById("helpToggle");
+        const helpOverlay = document.getElementById("helpOverlay");
+        const helpClose = document.getElementById("helpClose");
+        const helpDescription = document.getElementById("helpDescription");
+        const helpButtons = Array.from(document.querySelectorAll(".help-topic"));
+
+        const sim = new Simulation(CONFIG.gridWidth, CONFIG.gridHeight);
+        const imageData = ctx.createImageData(CONFIG.gridWidth, CONFIG.gridHeight);
+        const initialMetrics = sim.render(ctx, imageData);
+        metricsEl.textContent = `fps: -, 평균T: ${initialMetrics.averageTemp.toFixed(1)} K`;
+
+        const palette = MATERIAL_BY_INDEX.filter((mat) => mat.paintable);
+        let currentMaterial = palette[0]?.key ?? "vacuum";
+        let brushRadius = Number(brushInput.value);
+        let injectionTemp = Number(tempInput.value);
+
+        const activateMaterialChip = (key) => {
+          for (const child of materialListEl.children) {
+            child.classList.toggle("active", child.dataset.key === key);
+          }
+          const mat = MATERIAL_BY_KEY.get(key);
+          selectedMaterialEl.textContent = `재료: ${mat?.name ?? "-"}`;
+        };
+
+        palette.forEach((mat) => {
+          const chip = document.createElement("div");
+          chip.className = "material-chip";
+          chip.dataset.key = mat.key;
+          chip.innerHTML = `<span class="swatch" style="background:${mat.color}"></span>${mat.name}`;
+          chip.style.background =
+            mat.key === "vacuum"
+              ? "rgba(255,255,255,0.05)"
+              : `linear-gradient(135deg, rgba(255,255,255,0.05), ${mat.color}30)`;
+          chip.addEventListener("click", () => {
+            currentMaterial = mat.key;
+            activateMaterialChip(mat.key);
+          });
+          materialListEl.appendChild(chip);
+        });
+        activateMaterialChip(currentMaterial);
+
+        brushInput.addEventListener("input", () => {
+          brushRadius = Number(brushInput.value);
+          brushLabel.textContent = brushRadius.toString();
+        });
+
+        tempInput.addEventListener("input", () => {
+          injectionTemp = Number(tempInput.value);
+          tempLabel.textContent = injectionTemp.toString();
+        });
+
+        resetBtn.addEventListener("click", () => {
+          sim.reset();
+        });
+
+        const helpCopy = {
+          brush:
+            "브러시는 셀 단위 입자를 직접 배치하는 도구입니다. 반경이 커질수록 더 많은 셀에 균일하게 뿌려지며, 전단·붕괴·침식 실험 시에는 작은 브러시가 더 정밀합니다.",
+          temperature:
+            "투사 온도는 새로 생성되는 물질의 초기 절대온도(K)를 뜻합니다. 용융점 이상으로 투사하면 즉시 액화·플라즈마화되며, 저온으로 주입하면 냉각·응고를 빠르게 만들 수 있습니다.",
+          materials:
+            "물질 팔레트는 고체·액체·기체·플라즈마를 포함한 기본 조성입니다. 각 항목은 열용량, 밀도, 반응성, 광학계수를 실제 값으로 보유하고 있어 동일한 규칙 하에 거동합니다.",
+          energy:
+            "열은 전도·복사·잠열을 모두 계산하며, 광 에너지는 발광 임계 온도 이상에서 생성되어 주변 셀로 확산·감쇠합니다. 스테판-볼츠만 방정식을 기반으로 냉각이 일어납니다.",
+          reactions:
+            "상변화는 녹는점·끓는점으로 구동되고, 수소·탄소·석유 등은 인접 산소와 확률적 반응을 일으켜 반응열을 방출합니다. 마그마-물 접촉 시 증기 폭발도 모사됩니다.",
+        };
+
+        const setHelpTopic = (topic) => {
+          helpButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.topic === topic));
+          helpDescription.textContent = helpCopy[topic];
+        };
+
+        helpButtons.forEach((btn) => {
+          btn.addEventListener("click", () => setHelpTopic(btn.dataset.topic));
+        });
+
+        helpToggle.addEventListener("click", () => {
+          helpOverlay.hidden = false;
+        });
+
+        helpClose.addEventListener("click", () => {
+          helpOverlay.hidden = true;
+        });
+
+        helpOverlay.addEventListener("click", (evt) => {
+          if (evt.target === helpOverlay) helpOverlay.hidden = true;
+        });
+
+        setHelpTopic("brush");
+
+        const pointerState = { active: false };
+
+        const getPointerPosition = (evt) => {
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = canvas.width / rect.width;
+          const scaleY = canvas.height / rect.height;
+          const x = Math.floor((evt.clientX - rect.left) * scaleX);
+          const y = Math.floor((evt.clientY - rect.top) * scaleY);
+          if (!sim.inBounds(x, y)) return null;
+          return { x, y };
+        };
+
+        const updateCursorInfo = (pos) => {
+          if (!pos) {
+            cursorInfoEl.textContent = "x: -, y: -";
+            cellTempEl.textContent = "T: -";
+            cellMaterialEl.textContent = "구성: -";
+            return;
+          }
+          cursorInfoEl.textContent = `x: ${pos.x}, y: ${pos.y}`;
+          const info = sim.getCellInfo(pos.x, pos.y);
+          if (!info) return;
+          cellTempEl.textContent = `T: ${info.temperature.toFixed(1)} K`;
+          cellMaterialEl.textContent = `구성: ${info.material?.name ?? "-"}`;
+        };
+
+        const handlePaint = (evt) => {
+          const pos = getPointerPosition(evt);
+          updateCursorInfo(pos);
+          if (!pos || (!pointerState.active && evt.buttons !== 1)) return;
+          sim.paintCircle(pos.x, pos.y, brushRadius, currentMaterial, injectionTemp);
+        };
+
+        canvas.addEventListener("pointerdown", (evt) => {
+          pointerState.active = true;
+          handlePaint(evt);
+        });
+
+        canvas.addEventListener("pointermove", handlePaint);
+
+        window.addEventListener("pointerup", () => {
+          pointerState.active = false;
+        });
+
+        canvas.addEventListener("pointerleave", () => updateCursorInfo(null));
+        canvas.addEventListener("contextmenu", (evt) => evt.preventDefault());
+
+        let lastTime = performance.now();
+        let accumulator = 0;
+        let fps = 0;
+
+        const loop = (now) => {
+          const frameTime = (now - lastTime) / 1000;
+          lastTime = now;
+          accumulator += frameTime;
+          const clampedFrame = clamp(frameTime, 1 / 240, 1 / 30);
+          fps = fps * 0.9 + (1 / clampedFrame) * 0.1;
+
+          while (accumulator >= CONFIG.timeStep) {
+            sim.step(CONFIG.timeStep);
+            accumulator -= CONFIG.timeStep;
+          }
+
+          const metrics = sim.render(ctx, imageData);
+          metricsEl.textContent = `fps: ${fps.toFixed(1)}, 평균T: ${metrics.averageTemp.toFixed(1)} K`;
+          requestAnimationFrame(loop);
+        };
+
+        requestAnimationFrame(loop);
+
+        window.simulation = sim;
+      })();
+    </script>
+  </body>
+</html>
